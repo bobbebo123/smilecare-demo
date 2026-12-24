@@ -51,17 +51,27 @@
     });
   }
 
-  /* ---------- إخفاء زر واتساب عند فورم الحجز ---------- */
+  /* زر واتساب العائم: يظهر بعد ما تعدّي الهيرو، ويختفي جوّه قسم الحجز */
   var fab = $('.fab');
   var book = $('#booking');
-  if (fab && book && 'IntersectionObserver' in window) {
-    new IntersectionObserver(function (entries) {
-      fab.classList.toggle('is-hidden', entries[0].isIntersecting);
-    }, { threshold: 0.25 }).observe(book);
-  }
+  var heroEl = $('#hero');
+  var updateFab = function () {
+    if (!fab) return;
+    var past = window.scrollY > (heroEl ? heroEl.offsetHeight * 0.7 : 320);
+    var inBook = false;
+    if (book) {
+      var r = book.getBoundingClientRect();
+      inBook = r.top < window.innerHeight * 0.65 && r.bottom > window.innerHeight * 0.2;
+    }
+    fab.classList.toggle('is-hidden', !past || inBook);
+  };
+  window.addEventListener('scroll', updateFab, { passive: true });
+  window.addEventListener('resize', updateFab);
+  updateFab();
 
   /* ---------- الفورم ---------- */
   var form = $('#bookForm');
+  var NOTIFY_URL = 'https://ntfy.sh/smilecare-clinic-7h3k9q2m';
   var statusEl = $('#formStatus');
   var doneEl = $('#done');
   var doneText = $('#doneText');
@@ -126,7 +136,8 @@
       return;
     }
 
-    var endpoint = form.getAttribute('data-endpoint') || '';
+    var emailEndpoint = (form.getAttribute('data-endpoint') || '').trim();
+    var hasEmail = !!emailEndpoint && emailEndpoint.indexOf('REPLACE_EMAIL') === -1;
     var btn = $('#f-submit');
     if (btn) { btn.disabled = true; btn.textContent = 'بيتم الإرسال…'; }
     form.classList.add('is-sending');
@@ -162,33 +173,48 @@
       }
     };
 
-    if (!endpoint || endpoint.indexOf('REPLACE_EMAIL') !== -1) {
-      /* مفيش خدمة إرسال متظبطة — منعرضش نجاح وهمي */
-      fail('خدمة الحجز مش متظبطة');
-      return;
+    var lines = [
+      'حجز جديد — عيادة سمايل كير',
+      'الاسم: ' + data.name,
+      'الموبايل: ' + data.phone,
+      'التاريخ: ' + data.date,
+      'الوقت: ' + data.slot,
+      'الخدمة: ' + data.service,
+      'ملاحظات: ' + (data.notes || '—')
+    ].join('\n');
+
+    /* ١) إشعار فوري لتطبيق العيادة */
+    var jobs = [
+      fetch(NOTIFY_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: lines
+      }).then(function (r) { return r.ok; }).catch(function () { return false; })
+    ];
+
+    /* ٢) لو الإيميل متظبط للعيادة، نبعته كمان */
+    if (hasEmail) {
+      jobs.push(fetch(emailEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          _subject: 'حجز جديد — عيادة سمايل كير',
+          'الاسم': data.name,
+          'الموبايل': data.phone,
+          'التاريخ': data.date,
+          'الوقت': data.slot,
+          'الخدمة': data.service,
+          'ملاحظات': data.notes || '—',
+          _template: 'table',
+          _captcha: 'false'
+        })
+      }).then(function (r) { return r.ok; }).catch(function () { return false; }));
     }
 
-    var payload = {
-      _subject: 'حجز جديد من موقع العيادة',
-      'الاسم': data.name,
-      'الموبايل': data.phone,
-      'التاريخ': data.date,
-      'الوقت': data.slot,
-      'الخدمة': data.service,
-      'ملاحظات': data.notes || '—',
-      _template: 'table',
-      _captcha: 'false'
-    };
-
-    fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify(payload)
-    })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+    Promise.all(jobs)
       .then(function (res) {
-        if (res.ok && (res.j.success === 'true' || res.j.success === true)) { showDone(); }
-        else { fail((res.j && res.j.message) ? 'محتاج تأكيد الإيميل' : 'حصل خطأ'); }
+        if (res[0]) showDone();
+        else fail('مشكلة في الاتصال');
       })
       .catch(function () { fail('مشكلة في الاتصال'); });
   });

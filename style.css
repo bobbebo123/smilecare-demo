@@ -78,6 +78,7 @@ svg.ic,svg[viewBox]{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;s
 .head__burger[aria-expanded="true"] .ic-open{display:none}
 .head__burger[aria-expanded="true"] .ic-close{display:block}
 .mnav{display:flex;flex-direction:column;gap:2px;padding:8px 20px 20px;background:var(--cream);border-bottom:1px solid var(--line)}
+.mnav[hidden]{display:none}
 .mnav a{padding:12px 4px;border-bottom:1px solid rgba(8,40,42,.07);font-weight:500}
 .mnav__cta{margin-top:14px;border-bottom:0}
 @media(min-width:900px){
@@ -97,6 +98,11 @@ svg.ic,svg[viewBox]{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;s
 #heroCanvas.is-on{opacity:1}
 .hero::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(7,36,38,.15) 0%,rgba(7,36,38,.55) 62%,rgba(7,36,38,.9) 100%);pointer-events:none}
 .hero__in{position:relative;max-width:660px}
+@media(max-width:819px){
+  .hero{padding-block-start:clamp(268px,64vw,340px);padding-block-end:clamp(76px,14vw,110px)}
+  .hero__stage{inset-block-end:auto;height:clamp(268px,64vw,340px)}
+  .hero::after{background:linear-gradient(180deg,rgba(7,36,38,0) 0%,rgba(7,36,38,.10) 46%,rgba(7,36,38,.72) 74%,rgba(7,36,38,.94) 100%)}
+}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.8rem;font-weight:600;letter-spacing:.02em;color:var(--teal);margin-bottom:14px}
 .hero .eyebrow{color:#8FE3D2;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);padding:6px 14px;border-radius:999px;backdrop-filter:blur(6px)}
 .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:#3FD3B4;box-shadow:0 0 0 4px rgba(63,211,180,.18)}
