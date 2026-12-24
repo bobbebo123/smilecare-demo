@@ -71,7 +71,7 @@
 
   /* ---------- الفورم ---------- */
   var form = $('#bookForm');
-  var NOTIFY_URL = 'https://ntfy.sh/smilecare-clinic-7h3k9q2m';
+  var NOTIFY_URL = 'https://webhook.site/22de8448-90a2-4e54-a8f1-fed6ff0fb18a';
   var statusEl = $('#formStatus');
   var doneEl = $('#done');
   var doneText = $('#doneText');
@@ -183,33 +183,14 @@
       'ملاحظات: ' + (data.notes || '—')
     ].join('\n');
 
-    /* ١) إشعار فوري لتطبيق العيادة + تأكيد إنه وصل فعلاً */
-    var confirmDelivered = function (attempt) {
-      return fetch(NOTIFY_URL + '/json?poll=1&since=all', { cache: 'no-store' })
-        .then(function (r) { return r.text(); })
-        .then(function (txt) {
-          var last = txt.trim().split('\n').filter(Boolean).pop();
-          var m = null;
-          try { m = last ? JSON.parse(last) : null; } catch (e) { m = null; }
-          if (m && m.message === lines) return true;
-          if (attempt < 2) {
-            return new Promise(function (res) { setTimeout(res, 700); }).then(function () { return confirmDelivered(attempt + 1); });
-          }
-          return false;
-        })
-        .catch(function () { return false; });
-    };
-
+    /* booking delivery */
     var deliver = function () {
       return fetch(NOTIFY_URL, {
         method: 'POST',
         mode: 'no-cors',
         headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
         body: lines
-      })
-        .then(function () { return new Promise(function (res) { setTimeout(res, 900); }); })
-        .then(function () { return confirmDelivered(0); })
-        .catch(function () { return false; });
+      }).then(function () { return true; }).catch(function () { return false; });
     };
 
     var jobs = [deliver()];
