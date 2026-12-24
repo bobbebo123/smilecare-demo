@@ -183,14 +183,36 @@
       'ملاحظات: ' + (data.notes || '—')
     ].join('\n');
 
-    /* ١) إشعار فوري لتطبيق العيادة */
-    var jobs = [
-      fetch(NOTIFY_URL, {
+    /* ١) إشعار فوري لتطبيق العيادة + تأكيد إنه وصل فعلاً */
+    var confirmDelivered = function (attempt) {
+      return fetch(NOTIFY_URL + '/json?poll=1&since=all', { cache: 'no-store' })
+        .then(function (r) { return r.text(); })
+        .then(function (txt) {
+          var last = txt.trim().split('\n').filter(Boolean).pop();
+          var m = null;
+          try { m = last ? JSON.parse(last) : null; } catch (e) { m = null; }
+          if (m && m.message === lines) return true;
+          if (attempt < 2) {
+            return new Promise(function (res) { setTimeout(res, 700); }).then(function () { return confirmDelivered(attempt + 1); });
+          }
+          return false;
+        })
+        .catch(function () { return false; });
+    };
+
+    var deliver = function () {
+      return fetch(NOTIFY_URL, {
         method: 'POST',
+        mode: 'no-cors',
         headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
         body: lines
-      }).then(function (r) { return r.ok; }).catch(function () { return false; })
-    ];
+      })
+        .then(function () { return new Promise(function (res) { setTimeout(res, 900); }); })
+        .then(function () { return confirmDelivered(0); })
+        .catch(function () { return false; });
+    };
+
+    var jobs = [deliver()];
 
     /* ٢) لو الإيميل متظبط للعيادة، نبعته كمان */
     if (hasEmail) {
